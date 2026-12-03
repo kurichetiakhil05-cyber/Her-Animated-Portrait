@@ -1,28 +1,220 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Animated ASCII Portrait</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Surprise For You ❤️</title>
   <link rel="stylesheet" href="style.css" />
-</head>
-<body>
-  <canvas id="portrait" aria-label="An animated portrait drawn with ASCII characters"></canvas>
 
-  <!-- Shown only when no photo is embedded yet -->
+  <style>
+    #surprise-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background:
+        radial-gradient(circle at center, #48152e 0%, #200b20 48%, #090611 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      overflow: hidden;
+      transition: opacity 1s ease, visibility 1s ease;
+    }
+
+    #surprise-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .welcome-title {
+      color: #ffd9e8;
+      font-family: Georgia, serif;
+      font-size: clamp(28px, 6vw, 42px);
+      text-align: center;
+      margin: 0 20px 12px;
+      animation: fadeIn 2s ease;
+    }
+
+    .welcome-text {
+      color: #e9bdce;
+      font-size: 15px;
+      text-align: center;
+      margin: 0 20px 45px;
+      letter-spacing: 0.5px;
+    }
+
+    .heart-button {
+      position: relative;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      width: 170px;
+      height: 160px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      -webkit-tap-highlight-color: transparent;
+      animation: heartbeat 1.5s infinite;
+      filter: drop-shadow(0 0 20px #ff347d);
+    }
+
+    .heart-part {
+      position: absolute;
+      font-size: 115px;
+      line-height: 1;
+      transition: transform 1s ease, opacity 1s ease;
+    }
+
+    .heart-left {
+      clip-path: inset(0 50% 0 0);
+    }
+
+    .heart-right {
+      clip-path: inset(0 0 0 50%);
+    }
+
+    .heart-button.opening .heart-left {
+      transform: translateX(-90px) rotate(-25deg);
+      opacity: 0;
+    }
+
+    .heart-button.opening .heart-right {
+      transform: translateX(90px) rotate(25deg);
+      opacity: 0;
+    }
+
+    .tap-text {
+      margin-top: 35px;
+      color: #ffc4dc;
+      font-size: 14px;
+      letter-spacing: 4px;
+      animation: glow 2s infinite alternate;
+    }
+
+    .bottom-text {
+      position: absolute;
+      bottom: 35px;
+      color: #ad849c;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    .sparkle {
+      position: absolute;
+      color: #ffb6d1;
+      animation: float 5s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    @keyframes glow {
+      from { opacity: 0.55; }
+      to { opacity: 1; text-shadow: 0 0 15px #ff6baf; }
+    }
+
+    @keyframes float {
+      0% { transform: translateY(30px); opacity: 0; }
+      50% { opacity: 1; }
+      100% { transform: translateY(-100px); opacity: 0; }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .welcome-text { font-size: 13px; }
+      .heart-button { transform: scale(0.9); }
+      .heart-button.opening { transform: scale(0.9); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .heart-button, .sparkle, .welcome-title, .tap-text {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="surprise-screen">
+
+    <h1 class="welcome-title">
+      Oka Chinna Surprise ❤️
+    </h1>
+
+    <p class="welcome-text">
+      Neekosam oka chinna surprise ready ga undi...<br />
+      Daani open chesi chudu.
+    </p>
+
+    <button class="heart-button" id="heart-button"
+      aria-label="Open your surprise">
+      <span class="heart-part heart-left">❤️</span>
+      <span class="heart-part heart-right">❤️</span>
+    </button>
+
+    <div class="tap-text" id="tap-text">
+      NANNU OPEN CHEYYI
+    </div>
+
+    <div class="bottom-text">
+      Just for you, with love ❤️
+    </div>
+
+  </div>
+
+  <canvas id="portrait"
+    aria-label="An animated portrait drawn with ASCII characters">
+  </canvas>
+
   <div id="welcome" hidden>
     <h1>Animated ASCII Portrait</h1>
-    <p>Turn any photo into a living, breathing portrait made of characters.<br />
-       Your photo stays on your computer: nothing is uploaded.</p>
-    <label class="button">Choose a photo<input id="picker" type="file" accept="image/*" hidden /></label>
+    <p>
+      Turn any photo into a living, breathing portrait made of characters.
+      Your photo stays on your computer: nothing is uploaded.
+    </p>
+    <label class="button">
+      Choose a photo
+      <input id="picker" type="file" accept="image/*" hidden />
+    </label>
     <p class="small">or drop one anywhere on this page</p>
   </div>
 
   <div id="toast" hidden></div>
 
   <script src="portrait.js"></script>
-  <!-- Your own photo + settings (created by tools/embed-photo.js, never committed) -->
   <script src="my-portrait.js" onerror="this.remove()"></script>
   <script src="animated-ascii.js"></script>
+
+  <script>
+    const heartButton = document.getElementById("heart-button");
+    const surpriseScreen = document.getElementById("surprise-screen");
+    const tapText = document.getElementById("tap-text");
+
+    heartButton.addEventListener("click", function () {
+
+      heartButton.classList.add("opening");
+      tapText.textContent = "Surprise open avutondi...";
+
+      setTimeout(function () {
+        surpriseScreen.classList.add("hide");
+      }, 1000);
+
+      setTimeout(function () {
+        surpriseScreen.style.display = "none";
+      }, 2100);
+
+    });
+  </script>
+
 </body>
 </html>
